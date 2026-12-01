@@ -61,7 +61,7 @@ Python and Rust use the same fingerprints, SQLite postings, and decision policy.
 
 The warm profile reused one SQLite connection for 96 timed queries per engine. The separate audit pass timed 32 rows per engine and excluded process startup and report writing. Both engines agreed on every result in the full 267-query audit. SQLite lookup is the largest remaining cost in the Rust profile. [Raw Python timings](docs/results/stage-6/tuned-stage4.csv) · [Raw Rust timings](docs/results/stage-6/rust-stage4.csv) · [Batch timings](docs/results/stage-6/cli-parity.json) · [Reproduction commands](docs/results/stage-6.md#reproduce)
 
-On the **three-reference listening pack**, the warm p50 was **24.0 ms in Python and 23.4 ms in Rust** in this run. Python recorded the lower p95 (**164.3 ms versus 168.0 ms**). Keep Python as the default and measure your own catalog before adding the optional native extension. [Mini audit timing rows](examples/audio-audit/timings.csv) · [Timing protocol and commands](examples/audio-audit/README.md#what-the-measured-run-says)
+The **three-reference listening pack** was close in both runs. Warm p50 was **24.0 ms in Python and 23.4 ms in Rust** in the first run, then **26.8 ms in Python and 27.3 ms in Rust** in the repeat. The p95 lead also changed between runs. Python is the default and Rust is opt-in. [Both timing runs and reproduction](examples/audio-audit/README.md#what-the-measured-run-says)
 
 <details>
 <summary>Held-out results and the controlled model experiment</summary>

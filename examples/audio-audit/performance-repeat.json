@@ -1,0 +1,68 @@
+{
+  "engines": {
+    "python": {
+      "observations": 54,
+      "phases": {
+        "decode_ns": {
+          "p50_ms": 2.095479,
+          "p95_ms": 7.882369300000001
+        },
+        "pair_hashes_ns": {
+          "p50_ms": 17.1804375,
+          "p95_ms": 129.71924825
+        },
+        "retrieve_ns": {
+          "p50_ms": 4.5898959999999995,
+          "p95_ms": 23.51606425
+        },
+        "spectral_peaks_ns": {
+          "p50_ms": 2.756417,
+          "p95_ms": 16.22237675
+        },
+        "vote_rank_decide_ns": {
+          "p50_ms": 1.648396,
+          "p95_ms": 9.0057001
+        }
+      },
+      "query": {
+        "p50_ms": 26.849062500000002,
+        "p95_ms": 189.61082555000002
+      }
+    },
+    "rust": {
+      "observations": 54,
+      "phases": {
+        "decode_ns": {
+          "p50_ms": 2.0850835,
+          "p95_ms": 8.014412499999999
+        },
+        "pair_hashes_ns": {
+          "p50_ms": 14.792313,
+          "p95_ms": 130.6414249
+        },
+        "retrieve_ns": {
+          "p50_ms": 4.613937,
+          "p95_ms": 23.51417555
+        },
+        "spectral_peaks_ns": {
+          "p50_ms": 2.741396,
+          "p95_ms": 16.1679331
+        },
+        "vote_rank_decide_ns": {
+          "p50_ms": 1.1658330000000001,
+          "p95_ms": 16.380381250000003
+        }
+      },
+      "query": {
+        "p50_ms": 27.2536665,
+        "p95_ms": 185.98223125
+      }
+    }
+  },
+  "processor": "Apple M3",
+  "python": "3.12.16",
+  "repeats": 9,
+  "source_commit": "17a72cd3a352b478396f79ab208896467494078c",
+  "system": "macOS-26.6.2-arm64-arm-64bit",
+  "timing_boundary": "WAV or MP3 decode, spectral peaks, fingerprint hashes, SQLite retrieval, voting and decision over one reused connection. One warmup pass per engine. Index build, process startup, file digests and trace export excluded."
+}

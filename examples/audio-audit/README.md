@@ -42,13 +42,12 @@ A few chance matches can share that fingerprint. What matters is whether many fi
 
 The mini audit has six queries against three references. **Four of five** known overlaps were accepted at their expected reference, **zero** shared files were found by exact SHA-256 comparison, and the one absent-source query was declined. Several queries are transformations of the same dog recording. The larger audit and held-out benchmark provide the broader evidence.
 
-| Voting engine | Warm median per query | Warm p95 per query |
+| Run | Python warm p50 / p95 | Rust warm p50 / p95 |
 | --- | ---: | ---: |
-| Python | 24.0 ms | 164.3 ms |
-| Rust | 23.4 ms | 168.0 ms |
+| Original listening pack | 24.0 / 164.3 ms | 23.4 / 168.0 ms |
+| README replay | 26.8 / 189.6 ms | 27.3 / 186.0 ms |
 
-The mini run used an Apple M3, a reused SQLite connection, and 54 measured queries per engine after warmup. These timings include decoding, fingerprints, lookup, voting, and the policy decision. They show similar end-to-end times at this scale. On the larger 290-reference profile, the warm median was 429.6 ms in tuned Python and 188.8 ms with Rust. [Mini timing summaries](performance.json) · [Raw timing rows](timings.csv) · [Larger profiling run and its boundaries](../../docs/results/stage-6.md)
-
+Both runs used an Apple M3, a reused SQLite connection, and 54 measured queries per engine after warmup. These timings include decoding, fingerprints, lookup, voting, and the policy decision. Python recorded the lower p95 in the original run and the lower median in the repeat. The ordering changed for both measures. On the larger 290-reference profile, the warm median was 429.6 ms in tuned Python and 188.8 ms with Rust. [Original summary](performance.json) · [Original timing rows](timings.csv) · [Repeat summary](performance-repeat.json) · [Repeat timing rows](timings-repeat.csv) · [Larger profiling run](../../docs/results/stage-6.md)
 
 With the [optional Rust extension installed](../../docs/results/stage-6.md#reproduce), run a fresh timing pass:
 
