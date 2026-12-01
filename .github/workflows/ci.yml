@@ -63,7 +63,12 @@ jobs:
         run: uv run --no-sync python scripts/run_stage9_case.py --check --out "$RUNNER_TEMP/echo-release-case"
 
       - name: Replay the interactive audio example and verify its recorded data
-        run: uv run --no-sync python scripts/run_audio_lab.py --check --out "$RUNNER_TEMP/echo-audio-example"
+        run: |
+          lab="$RUNNER_TEMP/echo-audio-example"
+          uv run --no-sync python scripts/run_audio_lab.py --check --out "$lab"
+          uv run --no-sync echo-audit audit "$lab/queries.csv" --root examples/audio-audit --index "$lab/index.sqlite" --policy docs/results/stage-3-policy.json --out "$lab/audit"
+          uv run --no-sync echo-audit review "$lab/audit" --out "$lab/audit/review.html"
+          uv run --no-sync python -c 'import json, sys; from pathlib import Path; p = Path(sys.argv[1]); assert json.loads((p / "audit.json").read_text())["decisions"] == {"matched": 4, "no_match": 2}; assert (p / "review.html").stat().st_size > 0' "$lab/audit"
 
   native:
     runs-on: ubuntu-24.04

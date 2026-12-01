@@ -232,6 +232,23 @@ def run(args):
             item["id"]: args.pack / inputs[item["id"]]["path"]
             for item in data["queries"]
         }
+        write_manifest(
+            args.out / "queries.csv",
+            [
+                Asset(
+                    name,
+                    inputs[name]["dataset"],
+                    "audio-example-v1",
+                    inputs[name]["path"],
+                    "query",
+                    source_service="freesound",
+                    source_id=inputs[name]["source_id"],
+                    sha256=inputs[name]["sha256"],
+                    attribution=inputs[name]["source_url"],
+                )
+                for name in queries
+            ],
+        )
         reference_hashes = {item.sha256 for item in reference_assets}
         with open_index(path, config) as index:
             cases = []
