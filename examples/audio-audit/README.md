@@ -22,6 +22,9 @@ uv run --no-sync echo-audit match examples/audio-audit/audio/dog-mp3.mp3 \
 
 Open `examples/audio-audit/index.html` directly from a clone to use the example offline. The audio files ship with the example. The full-corpus audit has its own upstream acquisition workflow.
 
+The replay also writes a checksummed `queries.csv` for the [batch audit and offline review](../../README.md#use-echo-before-releasing-a-test-set). Run against that manifest to see how the production CLI records a missed noisy crop and a declined unrelated dog.
+
+
 ## Follow one vote through the math
 
 Echo downmixes and resamples to 16 kHz. It slides a 512-sample Hann window every 128 samples. The window spans **32 ms**, and the frames advance by **8 ms**. For each frame it takes the magnitude of the real FFT. Bin (k) represents (k × 16{,}000 / 512) Hz. Echo keeps local spectral peaks and pairs each anchor with nearby later peaks.
@@ -46,6 +49,13 @@ The mini audit has six queries against three references. **Four of five** known 
 
 The mini run used an Apple M3, a reused SQLite connection, and 54 measured queries per engine after warmup. These timings include decoding, fingerprints, lookup, voting, and the policy decision. They show similar end-to-end times at this scale. On the larger 290-reference profile, the warm median was 429.6 ms in tuned Python and 188.8 ms with Rust. [Mini timing summaries](performance.json) · [Raw timing rows](timings.csv) · [Larger profiling run and its boundaries](../../docs/results/stage-6.md)
 
+
+With the [optional Rust extension installed](../../docs/results/stage-6.md#reproduce), run a fresh timing pass:
+
+```bash
+uv run --no-sync python scripts/run_audio_lab.py --out .local/audio-example-timing   --repeats 9 --engines python rust
+```
+
 In a release audit, use the time offset to review the suspected overlap. Quarantine confirmed source groups, keep uncertain candidates for review, and re-run on the revised split. The larger example walks through that decision and how removing clips changed test-set coverage. [Release case](../../docs/real-world-case.md)
 
 ## Sources and redistribution
@@ -58,5 +68,7 @@ In a release audit, use the time offset to review the suspected overlap. Quarant
 | `other-dog.wav` | *Dog Barking* by nick121087, FSD50K eval. [Freesound 274471](https://freesound.org/s/274471/) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `esc-dog.wav`, `dog-trim.wav`, `dog-mp3.mp3`, `dog-noisy.wav` | Karol J. Piczak’s ESC-10 dog excerpt from ahill86’s Freesound 207124. The pack includes the original excerpt and edited copies with trimming, MP3 encoding, and seeded −5 dB SNR noise as described in the manifest. [Pinned ESC-50 project and attribution](https://github.com/karolpiczak/ESC-50/blob/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/LICENSE) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | `esc-rain.wav` | Karol J. Piczak’s ESC-10 rain excerpt from uberhuberman’s Freesound 21189. [Pinned ESC-50 project and attribution](https://github.com/karolpiczak/ESC-50/blob/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/LICENSE) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
+The pack uses previously waveform-confirmed dog and rain pairs from the larger audit. It includes a same-class reference as a distractor and a separately sourced dog query whose source was left out of the index. This is a small, deliberately selected teaching set.
 
 The manifest records SHA-256, uploader, and transformations for every file. The preparation script verifies the original bytes against Echo’s acquisition ledgers and the FSD50K clip metadata. [Audio manifest](dataset.json) · [Pack preparation script](../../scripts/prepare_audio_lab.py) · [Official FSD50K release](https://zenodo.org/records/4060432)

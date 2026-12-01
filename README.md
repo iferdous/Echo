@@ -1,18 +1,70 @@
 # Echo
 
-Echo finds audio that appears in both training and test data. If a model has already heard a test clip during training, the test can overstate how well it recognizes new sounds. Echo reports candidate recordings, timestamps, and the evidence an engineer can use to review each overlap.
+Echo is a CLI for ML teams to find shared recordings across training and test audio. Index an earlier catalog, query a proposed test clip, and get the candidate recording, its timestamp, and the fingerprint evidence to review it. This helps catch leakage when clips have different names, lengths, or encodings.
 
-A five-second excerpt can come from the same recording as a longer file with a different name and encoding. Echo uses acoustic fingerprints to find shared audio and return a timestamp and matching evidence. The two datasets for the first study are ESC-50 and FSD50K. LAION has already documented overlap in their source IDs. Echo uses those IDs to measure coverage after it ranks candidates by sound. [ESC-50](https://github.com/karolpiczak/ESC-50) · [FSD50K](https://zenodo.org/records/4060432) · [LAION overlap analysis](https://github.com/LAION-AI/audio-dataset/blob/main/laion-audio-630k/ICASSP.md#potential-data-leakage)
+## One dog bark, two dataset files
 
-## Try it on real recordings
+Run Echo against three included FSD50K references, then query a five-second ESC-50 dog clip. The two files have different SHA-256 hashes.
 
-Play an ESC-50 dog bark and the longer FSD50K recording that contains it. Switch to a trimmed or MP3 version, see the exact fingerprint votes that line up, then lower the support threshold to see how an unrelated recording can slip through. [Open the interactive example](https://iferdous.github.io/Echo/) · [Run it locally and follow the math](examples/audio-audit/README.md)
+```bash
+uv sync --locked
+uv run --no-sync python scripts/run_audio_lab.py --check --out .local/audio-example
+uv run --no-sync echo-audit match examples/audio-audit/audio/esc-dog.wav \
+  --index .local/audio-example/index.sqlite \
+  --policy docs/results/stage-3-policy.json --json
+```
 
-[![Echo finds the dog bark at +0.616 seconds and shows the peaks driving the match.](examples/audio-audit/preview.png)](https://iferdous.github.io/Echo/)
+Echo returns `matched`, with `catalog-dog` first at **+0.616 s** and **1,396 aligned votes**. Query time zero lands about 0.616 seconds into the reference. A two-second excerpt starting at 1.600 s in the query still matches at **+2.208 s** after encoding it as a 64 kbps MP3. [Listen to both files in the browser](https://iferdous.github.io/Echo/)
 
-## Measured results
+![Two actual waveforms with matching anchors 616 ms apart, and a histogram with its strongest exact bin at +0.616 s](examples/audio-audit/dog-trace.svg)
 
-The interactive pack is small enough to rerun locally. The larger audits and the controlled model experiment below give the full evaluation context. [Full real-world case](docs/real-world-case.md) · [Video walkthrough](docs/demo/echo-demo.mp4) · [Engineer guide](docs/demo/ENGINEER-GUIDE.md)
+*Follow the orange marker from 1.208 s in the query to 1.824 s in the reference. The bottom chart shows the exact votes near that same offset. Each waveform is normalized for display.*
+
+1. **Fingerprint the sound.** Downmix to mono at 16 kHz, then find local spectral peaks in 32 ms windows spaced 8 ms apart. Echo packs two frequency bins and their separation into an integer key.
+2. **Look up and align.** SQLite returns reference positions for matching keys. For one shared key, query frame 149 and reference frame 226 vote for `(226 − 149) × 8 ms = 616 ms`.
+3. **Decide and return evidence.** That exact offset has **959** votes. Counting unique query fingerprints across the winning bin and its two neighbors gives **1,396**. Echo checks support, time coverage, and the lead over the runner-up before accepting the match. An engineer can check the returned timestamp and quarantine a confirmed source group.
+
+The CLI decodes, fingerprints, indexes, and scores the files. The browser plays the audio, plots saved traces, and reapplies review thresholds to the recorded candidates. The pack includes two ESC-10 excerpts with verified matches in FSD50K, a second indexed dog as a distractor, a separate dog outside the index, and crop, MP3, and noise variants. The ESC-10 excerpts are CC BY 3.0 and the four original FSD50K recordings have CC0 source licenses. [Selection, licenses, and math trace](examples/audio-audit/README.md) · [Dataset manifest](examples/audio-audit/dataset.json)
+
+## Use Echo before releasing a test set
+
+In a release exercise on real audio, we queried **267 ESC-50 clips** against **290 official FSD50K eval recordings** used as the reference catalog. The cohort deliberately includes known shared sources. Exact file hashes found zero overlaps. Waveform review confirmed **140** overlaps, and Echo accepted the right file at the supported offset for **137 of 140**.
+
+Using both acoustic evidence and provenance, the review quarantined **145** clips from confirmed source groups, held **27** for further review, and retained **95**. Echo accepted zero matches on the retained set when re-audited against the same index. The retained set covered **44 of 50** classes, so a team that needs all classes would source replacements and audit again. [Full case, decisions, and recheck](docs/real-world-case.md) · [Audit your own data](docs/demo/ENGINEER-GUIDE.md)
+
+<details>
+<summary>Run the six-query batch and inspect a miss</summary>
+
+Run the setup above, then use its checksummed query manifest with the production audit and review commands.
+
+```bash
+lab=.local/audio-example
+uv run --no-sync echo-audit audit "$lab/queries.csv" \
+  --root examples/audio-audit --index "$lab/index.sqlite" \
+  --policy docs/results/stage-3-policy.json --out "$lab/audit"
+uv run --no-sync echo-audit review "$lab/audit" --out "$lab/audit/review.html"
+```
+
+Open `$lab/audit/review.html` and expand `dog-noisy`. The true dog crop was mixed with heavy noise. Echo ranks the rain file first with **17 votes**, below the **18-vote** minimum, and returns `no_match`. The separate dog recording also returns `no_match`. The batch preserves ranked candidates for both rows, which lets a reviewer distinguish the recorded decisions from the known source identities. Four of five known-overlap queries match in this small pack. [Input variants and thresholds](examples/audio-audit/README.md) · [Batch output fields](src/echo/batch.py)
+
+</details>
+
+## Where Rust helps
+
+Python and Rust use the same fingerprints, SQLite postings, and decision policy. Rust replaces offset vote accumulation through PyO3. On an **Apple M3**, the larger workload used the same **32 ESC-50 queries and 290 FSD50K references** for both engines.
+
+| Measured boundary on the larger workload | Tuned Python p50 | Rust p50 |
+| --- | ---: | ---: |
+| Vote, rank, and decide, including the Rust call boundary | 285.0 ms | 41.9 ms |
+| Warm query, decode through decision | 429.6 ms | 188.8 ms |
+| Separate batch audit pass, per query with input verification | 609.1 ms | 300.4 ms |
+
+The warm profile reused one SQLite connection for 96 timed queries per engine. The separate audit pass timed 32 rows per engine and excluded process startup and report writing. Both engines agreed on every result in the full 267-query audit. SQLite lookup is the largest remaining cost in the Rust profile. [Raw Python timings](docs/results/stage-6/tuned-stage4.csv) · [Raw Rust timings](docs/results/stage-6/rust-stage4.csv) · [Batch timings](docs/results/stage-6/cli-parity.json) · [Reproduction commands](docs/results/stage-6.md#reproduce)
+
+On the **three-reference listening pack**, the warm p50 was **24.0 ms in Python and 23.4 ms in Rust** in this run. Python recorded the lower p95 (**164.3 ms versus 168.0 ms**). Keep Python as the default and measure your own catalog before adding the optional native extension. [Mini audit timing rows](examples/audio-audit/timings.csv) · [Timing protocol and commands](examples/audio-audit/README.md#what-the-measured-run-says)
+
+<details>
+<summary>Held-out results and the controlled model experiment</summary>
 
 <!-- echo-evidence:start -->
 | Measured result | Scope | Run |
@@ -23,100 +75,39 @@ The interactive pack is small enough to rerun locally. The larger audits and the
 | **56% less** warm median query time | Rust voting versus tuned Python on the measured ESC-50/FSD50K sample on Apple M3. | [Stage 6](docs/results/stage-6.md) |
 <!-- echo-evidence:end -->
 
-![Mean classifier accuracy by training condition on the fixed ESC-50 test set.](docs/demo/leakage-accuracy.svg)
+The controlled experiment kept the same 400 test clips and training budget in each paired run. It measured how deliberate exposure changes a score while the evaluation set stays fixed.
 
-## Real-world case study
+![Mean accuracy rose from 47.4% to 57.0% on the same test clips after deliberate exposure](docs/demo/leakage-accuracy.svg)
 
-A dataset team wants to score on ESC-50 after training with Freesound audio. Echo checks the proposed test set against indexed FSD50K recordings, supports a decision to quarantine or hold clips, and re-audits the revised test manifest. Follow a shared dog bark, a confirmed clock clip Echo missed, and an alarm pair that stayed in review. [Study, results, and reproduction](docs/real-world-case.md)
+*Compare the means across five paired seeds. The chart also reports the range of per-seed gains.*
 
-![Recorded ESC-50 and FSD50K split review and example dog-bark alignment.](docs/results/stage-9-case/split-review.svg)
+</details>
 
-## How it works
+<details>
+<summary>Replay the visual, benchmarks, and development checks</summary>
 
-Echo maps time-frequency peaks to integer hashes and stores them with their original times in SQLite. When a query shares hashes with a reference, their differences vote for the time offset. Echo ranks the alignments and checks how much of the query supports the top result.
-
-## Getting started
-
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and use its locked environment. The project pins Python 3.12.16. The locked environment is verified on Apple Silicon macOS, Ubuntu 24.04, and Windows Server 2025.
+Use a fresh output directory for each run. Python 3.12 is pinned through the project’s uv lockfile.
 
 ```bash
-uv sync --locked
-uv run echo-audit --help
-uv run echo-audit fixture --out .local/fixture
-uv run --group benchmark pytest
+uv sync --locked --group demo
+uv run --no-sync python scripts/run_audio_lab.py --check --out .local/audio-figure
+uv run --no-sync python scripts/plot_audio_lab.py \
+  --evidence .local/audio-figure/evidence.json --out .local/audio-figure/dog-trace.svg
+uv run --no-sync echo-audit report . --check
 ```
-
-The fixture writes a reference WAV, a related crop with a known sample offset, and an unrelated distractor. Use a fresh output path for each run. The command is also available as `uv run python -m echo`. The benchmark dependency group supplies FFmpeg for codec evaluation.
-
-## Try the matcher
 
 ```bash
-uv run echo-audit fixture --out .local/quickstart
-uv run echo-audit index .local/quickstart/index.csv --out .local/quickstart/index.sqlite
-uv run echo-audit match .local/quickstart/query.wav --index .local/quickstart/index.sqlite --json
-uv run echo-audit match .local/quickstart/distractor.wav --index .local/quickstart/index.sqlite
+uv sync --locked --group benchmark --group experiment --group demo
+uv run --no-sync pytest
+uv run --no-sync echo-audit fixture --out .local/fixture
 ```
 
-The fixture's expected recording is `fixture:reference` around **+0.750 s**. The separate recording returns `no_match`. Offsets are reference time minus query time. For ESC-50 manifests, pass `--root .local/esc50` to `index`. [Stage 2 measurements and reproduction](docs/results/stage-2.md)
+[Audio acquisition and attribution](docs/data-sources.md) · [Evidence reproduction](docs/reproduce-evidence.md) · [Checksummed evidence bundle](docs/results/echo-evidence.zip) · [Generated-audio walkthrough](docs/demo/README.md)
 
-## Stage 1 dataset workflow
+</details>
 
-```bash
-uv run echo-audit data fetch --root .local
-uv run echo-audit data inventory --esc50 .local/esc50 --out .local/stage1/inventory
-uv run echo-audit data audit \
-  --esc50-metadata .local/esc50/meta/esc50.csv \
-  --fsd50k .local/downloads/fsd50k-ground-truth.zip \
-  --out .local/stage1/overlap
-uv run echo-audit data spike \
-  --esc50 .local/esc50 \
-  --inventory .local/stage1/inventory/assets.csv \
-  --out .local/stage1/spike
-```
+## Scope and project links
 
-The fetch uses a roughly 616 MiB ESC-50 archive and a small FSD50K metadata ZIP. Use new output directories for reruns. See the [Stage 0 and 1 results](docs/results/stages-0-1.md) for the verified environment, reports, and output layout.
+Echo matches shared acoustic content under the tested transforms. Short, noisy, or repetitive clips can be missed, and a plausible offset can still be wrong. The held-out evaluation covers crops, MP3, resampling, noise, and gain changes. Pitch and speed changes are outside that evaluation. [Failure cases](docs/results/stage-4.md#results) · [Held-out protocol](docs/results/stage-3.md)
 
-## Stage 3 benchmark
-
-The held-out benchmark reports retrieval, accepted duplicates, absent-source controls, and results by audio transformation. [Policy, design, and trial evidence](docs/results/stage-3.md)
-
-## Stage 4 cross-dataset audit
-
-The ESC-50/FSD50K audit includes independent waveform checks, confirmed matches, offset disagreements, and unresolved pairs. [Cross-dataset report and evidence](docs/results/stage-4.md)
-
-To audit your own dataset, build a reference index and pass a query manifest with the same [asset columns](src/echo/datasets.py). All runs write query decisions and ranked candidates to CSV.
-
-```bash
-uv run echo-audit index references.csv --root reference-audio --out references.sqlite
-uv run echo-audit audit queries.csv --root query-audio --index references.sqlite \
-  --policy docs/results/stage-3-policy.json --out .local/my-audit
-```
-
-## Stage 5 model experiment
-
-The paired training runs keep the test set and training budget fixed. The saved predictions show how exposure changed results by seed and test slice. [Experiment report and predictions](docs/results/stage-5.md)
-
-## Stage 6 matcher profiling
-
-Echo uses Python by default and offers Rust offset voting through `--engine rust` for `match` and `audit`. Both engines use the same SQLite index and matching rules. [Profiles and native build instructions](docs/results/stage-6.md)
-
-## Benchmark evidence
-
-Run the generated fixture in CI, replay the fixed cross-dataset benchmark locally, or regenerate the published report from the ZIP with no audio download. [Report](docs/results/stage-8.md) · [Download the checksummed bundle](docs/results/echo-evidence.zip) · [Reproduction guide](docs/reproduce-evidence.md)
-
-## Implementation stages
-
-Follow the [numbered stages, 0 through 9](docs/stages/README.md). Start with [Stage 0, Environment and scaffold](docs/stages/00-environment-and-scaffold.md).
-
-## Build documents
-
-- [Build plan](docs/build-plan.md) covers shared scope, architecture, commands, and implementation decisions.
-- [Evaluation protocol](docs/evaluation-protocol.md) covers the dataset audit, how to verify audio matches, and the controlled model experiment.
-
-## Data and limitations
-
-ESC-50 and FSD50K have separate terms and source attributions. The preview video uses generated audio. The interactive example ships a small pack of attributed CC0 recordings and CC BY 3.0 ESC-10 excerpts. [Data sources and licenses](docs/data-sources.md)
-
-The matcher can abstain on very short, noisy or repetitive audio, and can choose a plausible offset for a different recording. The held-out suite measures cropping, MP3, resampling, added noise and gain changes. Pitch and speed edits are outside that benchmark. A clean report applies to the indexed corpus and policy. The controlled model result applies to the documented dataset, crops and classifier. [Measured failure cases](docs/results/stage-4.md#results) · [Model evidence](docs/results/stage-5.md)
-
-[Preview release](https://github.com/iferdous/Echo/releases/tag/v0.1.0-preview.1) · [Release verification](docs/results/stage-9.md) · [Interview notes](docs/resume-bullets.md)
+[Preview release](https://github.com/iferdous/Echo/releases/tag/v0.1.0-preview.1) · [Architecture and build plan](docs/build-plan.md) · [Evaluation protocol](docs/evaluation-protocol.md) · [Implementation stages](docs/stages/README.md) · [Interview notes](docs/resume-bullets.md)
