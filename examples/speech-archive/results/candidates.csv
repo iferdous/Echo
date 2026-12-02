@@ -1,0 +1,5 @@
+run_id,query_id,reference_id,rank,offset_seconds,score,anchor_frames,distinct_hashes,coverage,support_fraction,query_start_seconds,query_end_seconds,reference_start_seconds,reference_end_seconds,passes_threshold,accepted
+9f512d9f8dec7678f6bfdc5bdbd47efb32bf8c90c1e963f46d14b87c9c04d5ad,inbox:outside.wav,age-of-chivalry,1,2.296,8,7,8,0.496,0.0014144271570014145,0.04,1.528,2.336,3.824,False,False
+9f512d9f8dec7678f6bfdc5bdbd47efb32bf8c90c1e963f46d14b87c9c04d5ad,inbox:outside.wav,ashiel-mystery,2,6.504,6,5,6,0.4026666666666667,0.0010608203677510608,1.36,2.568,7.864,9.072,False,False
+9f512d9f8dec7678f6bfdc5bdbd47efb32bf8c90c1e963f46d14b87c9c04d5ad,inbox:untitled.wav,ashiel-mystery,1,4.0,2687,171,2666,0.9653333333333334,0.9831686791072082,0.016,2.912,4.016,6.912,True,True
+9f512d9f8dec7678f6bfdc5bdbd47efb32bf8c90c1e963f46d14b87c9c04d5ad,inbox:untitled.wav,age-of-chivalry,2,9.016,7,7,7,0.6426666666666667,0.002561287961946579,0.056,1.984,9.072,11.0,False,False

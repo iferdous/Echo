@@ -1,0 +1,18 @@
+{
+  "candidate_count": 4,
+  "candidates_sha256": "5d8c1f83834956b2bad0f315fa7b42afd4da88a327966f6eb2c241de63e06104",
+  "decisions": {
+    "matched": 1,
+    "no_match": 1
+  },
+  "fingerprint_config_sha256": "d7d65ab746a54752f1b03d6bb9de8eed0b87423fb170f5ad7064c889b4d3b385",
+  "indexed_assets": 2,
+  "match_policy_sha256": "eb78b5ed1e4b370196b7191a853afde96c86a4880a06dca0ee75141a6e1b78c4",
+  "queries_sha256": "5a586ecd936c23b2f2fe29c9bbd6eb6d9dbc4a68abaef4dd6466a62d01d09ed0",
+  "query_count": 2,
+  "query_manifest_sha256": "c8fd5dc76214b99be2aeca4ae56f8c4aa1fbeb6f12206d1ce1ee535d1da4a157",
+  "reference_manifest_sha256": "83d0d76887e2d576f68433cdc637ddae709a5ff326a6a41e951363266eaff856",
+  "result_limit": 5,
+  "run_id": "9f512d9f8dec7678f6bfdc5bdbd47efb32bf8c90c1e963f46d14b87c9c04d5ad",
+  "schema_version": 1
+}
