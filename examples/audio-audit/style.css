@@ -93,3 +93,7 @@ footer { border-top: 1px solid var(--line); padding: 20px 0 28px; font-size: .85
   nav { gap: 11px; font-size: .77rem; }
   .speed-cards { grid-template-columns: 1fr; }
 }
+
+.films article { max-width: 820px; padding-top: 18px; scroll-margin-top: 14px; }
+.films article + article { margin-top: 24px; border-top: 1px solid var(--line); }
+.films video { display: block; width: 100%; height: auto; margin-top: 10px; background: var(--panel); }

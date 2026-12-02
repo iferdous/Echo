@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.450 --> 00:00:02.700
+A model learns from training audio.
+
+00:00:03.000 --> 00:00:05.800
+Later, a test asks whether it can recognize sounds
+
+00:00:05.800 --> 00:00:08.220
+in recordings it has never heard.
+
+00:00:08.690 --> 00:00:10.040
+Listen to this bark.
+
+00:00:10.510 --> 00:00:13.110
+[Dog barking in the ESC-50 test clip]
+
+00:00:13.530 --> 00:00:16.130
+[The aligned passage in the FSD50K recording]
+
+00:00:16.760 --> 00:00:19.320
+An excerpt of this exact recording
+
+00:00:19.320 --> 00:00:21.600
+appears in a second public dataset.
+
+00:00:21.830 --> 00:00:24.020
+The files have different checksums.
+
+00:00:24.360 --> 00:00:27.600
+Echo lines up hundreds of small patterns in the sound.
+
+00:00:27.900 --> 00:00:30.120
+They agree that the test clip starts
+
+00:00:30.120 --> 00:00:33.330
+about six tenths of a second into the catalog recording.
+
+00:00:33.850 --> 00:00:37.140
+An engineer can jump to that spot and review the overlap.
+
+00:00:37.700 --> 00:00:40.300
+Another dog barking is a different recording.
+
+00:00:40.600 --> 00:00:42.720
+Echo leaves that one unmatched.

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=1280, height=720">
+<title>Echo audio field notes</title>
+<script src="gsap.min.js"></script>
+<style>
+:root{--paper:#f5f4eb;--panel:#fffdf6;--ink:#142822;--sub:#4d5b54;--pine:#126751;--line:#c4cec3;--slate:#526d7a;--amber:#8b4b09}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,sans-serif}
+#film{position:relative;width:1280px;height:720px;overflow:hidden;font-variant-numeric:tabular-nums}
+header{position:absolute;inset:0 60px auto;height:65px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ink);z-index:8}
+header strong{font-size:26px;letter-spacing:-.05em}header small,.label,dt{font:600 17px/1.3 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}
+.scene{position:absolute;inset:66px 0 0;background:var(--paper)}.scene:not(:first-of-type){opacity:0}
+.body{width:100%;height:100%;padding:36px 60px 55px;display:flex;flex-direction:column;gap:18px;justify-content:center}
+h1,h2,p,dl,dt,dd{margin:0}h1,h2{font-size:66px;line-height:1.05;letter-spacing:-.052em;font-weight:680}
+.label{color:var(--pine)}.lead{font-size:30px;line-height:1.35;color:var(--sub);max-width:1050px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card,.track,.result{background:var(--panel);border:1px solid var(--line);padding:18px 24px}
+.card{display:grid;gap:9px;border-top:4px solid var(--slate)}.card:first-child{border-top-color:var(--pine)}
+.card strong,.result dd{font-size:36px;line-height:1.1;letter-spacing:-.035em}.card p,.note{font-size:23px;line-height:1.35;color:var(--sub)}
+.track{display:grid;gap:5px;padding:12px 19px}.track>div{display:flex;justify-content:space-between;align-items:baseline;gap:15px}.track b{font-size:22px}.track span{font:18px ui-monospace,monospace;color:var(--sub)}
+svg{display:block;width:100%;height:68px}.cursor{opacity:0}.result{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:10px}.result div{display:grid;gap:10px}.result dd{color:var(--pine)}
+.screen{display:block;width:97%;max-height:300px;object-fit:contain;object-position:left center;border-left:4px solid var(--amber);padding-left:12px}
+code{color:var(--pine);font:23px ui-monospace,monospace}.accent{color:var(--amber)}
+</style>
+</head>
+<body><main id="film" data-composition-id="echo-film" data-start="0" data-duration="__DURATION__" data-width="1280" data-height="720">
+<header><strong>Echo</strong><small id="edition"></small></header>
+<section class="scene"><div class="body">
+<p class="label" id="intro-label"></p><h1 id="intro-title"></h1><p class="lead" id="intro-copy"></p>
+<div class="cols"><div class="card"><span class="label">Incoming audio</span><strong id="incoming"></strong><p id="incoming-copy"></p></div>
+<div class="card"><span class="label">Reference catalog</span><strong id="catalog"></strong><p id="catalog-copy"></p></div></div>
+</div></section>
+<section class="scene"><div class="body"><p class="label">Listening comparison</p><h2>Hear the excerpt, then its source.</h2>
+<div class="track"><div><b id="query-label"></b><span id="query-times"></span></div><svg id="query-wave" viewBox="0 0 1000 60"></svg></div>
+<div class="track"><div><b id="ref-label"></b><span id="ref-times"></span></div><svg id="ref-wave" viewBox="0 0 1000 60"></svg></div>
+<p class="note">Shading marks what you hear. Each waveform uses its own amplitude scale.</p></div></section>
+<section class="scene"><div class="body"><p class="label">Production matcher output</p><h2 id="result-title"></h2>
+<dl class="result"><div><dt>Reference ID</dt><dd id="winner"></dd></div><div><dt>Time in source</dt><dd id="offset"></dd></div><div><dt>Aligned votes</dt><dd id="score"></dd></div></dl>
+<p class="lead" id="result-copy"></p><code id="receipt"></code></div></section>
+<section class="scene"><div class="body"><p class="label accent" id="control-label"></p><h2 id="control-title"></h2>
+<img class="screen" src="review.png" alt="Captured Echo decision for the absent-source control">
+<p class="note" id="control-copy"></p></div></section>
+<audio id="sound" src="soundtrack.wav" data-start="0" data-duration="__DURATION__" data-track-index="1" data-volume="1"></audio>
+</main><script>
+const d = __DATA__;
+const dog = d.name === "dataset";
+const set = (id, value) => document.getElementById(id).textContent = value;
+const copy = dog ? {
+  "edition":"Dataset audit  /  ESC-50 × FSD50K","intro-label":"Before a model evaluation",
+  "intro-title":"Has the model heard this bark?","intro-copy":"A test is meant to measure how well a model recognizes sounds in new recordings.",
+  "incoming":"Five seconds of barking","incoming-copy":"One proposed ESC-50 test clip.",
+  "catalog":"Three reference recordings","catalog-copy":"One contains the same barking in a longer file.",
+  "query-label":"A · Proposed test clip","ref-label":"B · Freesound 207124",
+  "result-title":"The votes agree on one time shift.","result-copy":"A fingerprint at frame 149 in the query appears at frame 226 in the source. Many other fingerprints line up there too.",
+  "receipt":"(226 − 149) frames × 8 ms = 616 ms","control-label":"Listening lab  /  recorded decision",
+  "control-title":"Try a different dog.","control-copy":"The control is also a bark. Its original recording is absent. The index returns candidates and the policy declines the best one."
+} : {
+  "edition":"Archive search  /  LibriSpeech","intro-label":"An editor’s provenance check",
+  "intro-title":"Where did this reading come from?","intro-copy":"An untitled speech file arrives without a source credit. Its waveform is enough to search the archive.",
+  "incoming":"untitled.wav","incoming-copy":"Three seconds, exported at half the original amplitude.",
+  "catalog":"Two audiobook readings","catalog-copy":"Both have a known title and reader.",
+  "query-label":"A · Untitled excerpt","ref-label":"B · The Ashiel Mystery, read by Garth Comira",
+  "result-title":"The excerpt starts four seconds in.","result-copy":"Listen at the offset to confirm the reading and recover its credit. The next candidate received only seven votes.",
+  "receipt":"audit/candidates.csv  /  rank 1  /  accepted",
+  "control-label":"Offline reviewer  /  actual batch output","control-title":"A missing source stays unresolved.",
+  "control-copy":"The other excerpt is from Sense and Sensibility. Its best candidate received eight votes. An editor can leave the credit open."
+};
+Object.entries(copy).forEach(([id,value]) => set(id,value));
+set("winner", d.winner); set("offset", "+"+d.offset.toFixed(3)+" s"); set("score",d.score.toLocaleString("en-US"));
+const timeline=gsap.timeline({paused:true});
+const eases=["power3.out","sine.out","expo.out","power2.out"];
+document.querySelectorAll(".scene").forEach((scene,i)=>{
+  const t=d.starts[i];
+  if(i) {
+    timeline.to(scene,{opacity:1,duration:.32,ease:"sine.inOut"}, t);
+    timeline.set(scene.previousElementSibling,{opacity:0},t+.32);
+  }
+  [...scene.querySelector(".body").children].forEach((el,j)=>{
+    timeline.from(el,{opacity:0,y:j%2?10:4,duration:.4+j*.055,ease:eases[j%eases.length]},t+.1+j*.065);
+  });
+});
+function wave(id,peaks,length,start,when,color) {
+  const el=document.getElementById(id+"-wave");
+  const x=1000*start/length, width=1000*d.listen/length;
+  const bars=peaks.map((p,i)=>{const y=Math.max(p*28,.55);return 'M'+(i+.5)*1000/peaks.length+' '+(30-y)+'v'+(2*y)}).join('');
+  el.innerHTML='<rect x="'+x+'" width="'+width+'" height="60" fill="'+color+'" opacity=".13"/><path d="'+bars+'" stroke="'+color+'" stroke-width="2.5"/><line class="cursor" x1="'+x+'" x2="'+x+'" y1="0" y2="60" stroke="#8b4b09" stroke-width="4"/>';
+  const cursor=el.querySelector(".cursor");
+  timeline.set(cursor,{opacity:1},when).to(cursor,{x:width,duration:d.listen,ease:"none"},when)
+          .set(cursor,{opacity:0},when+d.listen);
+  set(id+"-times",start.toFixed(3)+"–"+(start+d.listen).toFixed(3)+" s  /  "+length.toFixed(2)+" s");
+}
+wave("query",d.query,d.queryLength,d.sampleAt,d.begin,"#126751");
+wave("ref",d.reference,d.refLength,d.offset+d.sampleAt,d.second,"#526d7a");
+window.__timelines={"echo-film":timeline};
+</script></body></html>

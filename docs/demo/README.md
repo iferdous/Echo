@@ -1,5 +1,7 @@
 # Echo walkthrough
 
+For the narrated real-audio demonstrations, watch the [dataset audit](https://iferdous.github.io/Echo/#dataset-film) and the [audiobook source search](https://iferdous.github.io/Echo/#archive-film). Their recordings, captions, and render commands are in the [film notes](films/README.md).
+
 [Watch the 69-second walkthrough](echo-demo.mp4) · [Transcript and audio cues](echo-demo.vtt) · [Guide for your own audio](ENGINEER-GUIDE.md)
 
 Echo finds shared audio before an evaluation split goes into a model benchmark. The walkthrough uses generated signals. The two-second crop came from a known position in a reference recording. A second sweep was generated independently as a listening control. The full-corpus clock example and ML chart come from the saved evidence. The video includes synthetic audio only.

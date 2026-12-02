@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:00.450 --> 00:00:04.200
+An audio editor gets a three-second excerpt with no title.
+
+00:00:04.870 --> 00:00:06.940
+Which audiobook did it come from?
+
+00:00:07.570 --> 00:00:10.570
+[Untitled excerpt] “…one of the two small steamers that during…”
+
+00:00:10.990 --> 00:00:13.990
+[Original reading] “…one of the two small steamers that during…”
+
+00:00:14.670 --> 00:00:16.970
+The archive has two reference readings.
+
+00:00:17.180 --> 00:00:20.560
+Echo fingerprints the excerpt, searches the archive,
+
+00:00:20.720 --> 00:00:23.100
+and returns a recording and a time.
+
+00:00:23.580 --> 00:00:27.400
+The editor can jump to the passage and restore the source credit.
+
+00:00:27.750 --> 00:00:30.460
+A third reading was kept outside the archive.
+
+00:00:30.860 --> 00:00:33.020
+Echo leaves that one unmatched.
+
+00:00:33.200 --> 00:00:37.800
+This example uses the same command-line matcher as the dataset audit.

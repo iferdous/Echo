@@ -13,7 +13,7 @@
 <body>
   <header class="site-header"><div class="shell nav">
     <a href="./" class="mark">Echo <span>Audio Audit</span></a>
-    <nav aria-label="Project"><a href="#math">Match math</a><a href="#performance">Performance</a><a href="https://github.com/iferdous/Echo">GitHub ↗</a></nav>
+    <nav aria-label="Project"><a href="#films">Films</a><a href="#math">Match math</a><a href="#performance">Performance</a><a href="https://github.com/iferdous/Echo">GitHub ↗</a></nav>
   </div></header>
   <main class="shell">
     <section class="hero">
@@ -78,6 +78,25 @@
       <div class="speed-cards" id="speed"></div>
       <p class="caption">Decode, fingerprints, SQLite lookup, voting and decision over a reused connection. One warmup pass per engine. The timer starts after the index opens and covers decode through decision.</p>
       <p class="caption">The larger run measured a warm median of 429.6 ms in Python and 188.8 ms with Rust. <a href="https://github.com/iferdous/Echo/blob/main/docs/results/stage-6.md">Read the larger benchmark and workload</a>.</p>
+    </section>
+    <section class="panel films" id="films" aria-labelledby="films-title">
+      <h2 id="films-title">Watch the recording checks</h2>
+      <article id="dataset-film">
+        <h3 id="dataset-film-title">Has the model heard this bark?</h3>
+        <video controls playsinline preload="none" width="1280" height="720" poster="films/dataset-poster.jpg" aria-labelledby="dataset-film-title">
+          <source src="films/dataset.mp4" type="video/mp4">
+          <track kind="captions" src="films/dataset.vtt" srclang="en" label="English" default>
+        </video>
+        <p class="caption">44 seconds. Hear a five-second ESC-50 recording and the matching passage in FSD50K. Dog recording by ahill86, excerpt prepared by Karol J. Piczak. <a href="https://github.com/iferdous/Echo/blob/main/examples/audio-audit/README.md#sources-and-redistribution">Sources, edits and licenses</a> · <a href="films/dataset.mp4">MP4</a> · <a href="films/dataset.vtt">Captions</a></p>
+      </article>
+      <article id="archive-film">
+        <h3 id="archive-film-title">Where did this reading come from?</h3>
+        <video controls playsinline preload="none" width="1280" height="720" poster="films/archive-poster.jpg" aria-labelledby="archive-film-title">
+          <source src="films/archive.mp4" type="video/mp4">
+          <track kind="captions" src="films/archive.vtt" srclang="en" label="English" default>
+        </video>
+        <p class="caption">39 seconds. A quieter excerpt of Marion Bryce’s <i>The Ashiel Mystery</i>, read by Garth Comira, is traced to its catalog entry. LibriSpeech audio under CC BY 4.0. <a href="https://github.com/iferdous/Echo/tree/main/examples/speech-archive">Run the archive example and view credits</a> · <a href="films/archive.mp4">MP4</a> · <a href="films/archive.vtt">Captions</a></p>
+      </article>
     </section>
     <section class="next-steps">
       <h2>Use it before a dataset release</h2>
