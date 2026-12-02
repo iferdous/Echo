@@ -1,0 +1,25 @@
+{
+  "input_sha256": {
+    "absent": "6bbb0b185e50d8ac2510ddfe1c621731df2addd9b1a4f7b1e287d00739dc7bec",
+    "edited": "9d1be18591d36967b452a66d38c47b77a14b5d6c0da30bed6a3462ed78e87949",
+    "identical": "a284612b46af0535f7e1873758c4387bb8369f6dbbe192ffdec1f171108f98dd"
+  },
+  "median_ms": {
+    "echo_python": {
+      "absent": 31.278875,
+      "edited": 20.2005,
+      "identical": 133.050292
+    },
+    "sha256": {
+      "absent": 0.12475,
+      "edited": 0.131417,
+      "identical": 0.106375
+    }
+  },
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "policy_sha256": "22351371316b4190be811b1b6d62a5861cd271faa3bd6958ec44f312213e0348",
+  "python": "3.12.16",
+  "references": 2,
+  "repeats": 11,
+  "warmup_passes": 1
+}

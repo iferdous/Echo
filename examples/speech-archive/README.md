@@ -27,6 +27,25 @@ The script decodes the three checked-in Ogg files with the project's existing So
 
 The wrapper calls the standard `index`, `data manifest`, `audit`, and `review` commands. It checks the returned ID, the time within one fingerprint frame (8 ms), and the absent-source decision. The two references produced 38,356 indexed landmarks. The top match covered 96.5% of the query's duration between supporting anchors. Compare the runner-up’s seven votes with the winner's 2,687. The held-out reading still gets ranked candidates, which the reviewer marks as declined. [Audit receipt](results/audit.json) · [Both decisions](results/queries.csv) · [All four candidates](results/candidates.csv)
 
+## What does acoustic search cost?
+
+We compared hashing the complete incoming file and looking up its SHA-256 with running the default Python acoustic matcher on that same file. On an eight-core Apple M3 with 16 GiB RAM and an external SSD, each method queried two indexed recordings. One unmeasured pass warmed both methods. Eleven paired passes then alternated method order, producing 66 measurements across three query files. Both indexes were already in memory or open. Each timer starts before reading the query and ends when its result is available. Index construction, process startup, and report writing are excluded.
+
+| Measured query | SHA-256 lookup, median | Echo, median | Outcome |
+| --- | ---: | ---: | --- |
+| Original *Ashiel Mystery* Ogg, byte-identical control | 0.106 ms | 133.05 ms | Both identified the source. |
+| Three-second quieter WAV excerpt | 0.131 ms | 20.20 ms | Only Echo identified the source. |
+| Three-second excerpt from a withheld reading | 0.125 ms | 31.28 ms | Both declined. |
+
+The identical control is longer than either excerpt. Compare methods within each row. A checksum is enough for an exact file copy. Acoustic search earns its extra work on the edited file. Two references and three queries show the difference in capabilities and cost for this archive. They do not estimate archive-scale throughput. [Raw per-call timings](results/timings.csv) · [Input digests and machine-readable medians](results/timings.json)
+
+After running the example above:
+
+```bash
+uv run --no-sync python examples/speech-archive/benchmark.py \
+  --run .local/speech-archive --out .local/speech-archive-benchmark
+```
+
 ## Data and attribution
 
 We selected the three LibriSpeech audiobook examples distributed in librosa’s public audio collection. This is a controlled edit on actual human speech. These two queries demonstrate source recovery and an abstention. They are too few to estimate accuracy on speech archives.
